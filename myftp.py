@@ -47,17 +47,28 @@ def modePASV(clientSocket):
 def main():
     # COMPLETE
 
+    #Server name is given when launching the program, but it's disabled for now just to make developing easier
+
+    #if len(sys.argv) != 2:
+    #   print("Launch program with 'python myftp.py <ip or server url>'")
+    #    sys.exit(1)
+
+    #temp
+    HOST =  "inet.cs.fiu.edu" #sys.argv[1]
+
+    #Initial control TCP connection port
+    port = 21
+
     username = input("Enter the username: ")
     password = input("Enter the password: ")
 
     clientSocket = socket(AF_INET, SOCK_STREAM) # TCP socket
     # COMPLETE
-
-    HOST = # COMPLETE
+    clientSocket.connect((HOST, port))
     # COMPLETE
 
     dataIn = receiveData(clientSocket)
-    print(dataIn)
+    print("DATA IN = " +dataIn)
 
     status = 0
     
@@ -80,9 +91,11 @@ def main():
        
     if status == 230:
         # It is your choice whether to use ACTIVE or PASV mode. In any event:
+        #We'll use PASV Mode -Joseph
         # COMPLETE
         pasvStatus, dataSocket = modePASV(clientSocket)
         if pasvStatus == 227:
+            print("temp")
             # COMPLETE
     
     print("Disconnecting...")
