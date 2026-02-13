@@ -59,9 +59,6 @@ def main():
     #Initial control TCP connection port
     port = 21
 
-    username = input("Enter the username: ")
-    password = input("Enter the password: ")
-
     clientSocket = socket(AF_INET, SOCK_STREAM) # TCP socket
     # COMPLETE
     clientSocket.connect((HOST, port))
@@ -71,22 +68,44 @@ def main():
     print("DATA IN = " +dataIn)
 
     status = 0
-    
-    if dataIn.startswith(""):
-        status = 220
-        print("Sending username")
-        # COMPLETE
-        
-        print(dataIn)
 
-        print("Sending password")
-        if dataIn.startswith(""):
-            status = 331
-            # COMPLETE
-            
-            print(dataIn)
-            if dataIn.startswith(""):
+    #220 = successful connection
+    if dataIn.startswith("220"):
+        status = 220
+
+
+        while status != 230:
+            username = input("Enter the username: ")
+            formattedUser = "USER " + username + "\r\n" #\r\n is the carriage return and line feed and is required to end each command
+            print("Sending username")
+            clientSocket.sendall(formattedUser.encode("utf-8")) #Have to send a buffer so it's encoded in utf 8
+
+            dataIn = receiveData(clientSocket)
+            if not dataIn.startswith("331"):
+                print("Invalid username")
+            else:
+                print("Username valid reply")
+                status = 331
+
+            password = input("Enter the password: ")
+            formattedPassword = "PASS " + password + "\r\n"
+            print("Sending password")
+            clientSocket.sendall(formattedPassword.encode("utf-8"))
+            dataIn = receiveData(clientSocket)
+            print("DATA IN = " +dataIn)
+            if not dataIn.startswith("230"):
+                print("Invalid password")
+            else:
+                print("Password valid reply")
                 status = 230
+
+        print("SUCCESS")
+
+    else:
+        clientSocket.close()
+        print("Failed to connect to " + HOST)
+        sys.exit(1)
+
 
        
     if status == 230:
