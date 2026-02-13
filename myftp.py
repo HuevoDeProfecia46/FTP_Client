@@ -23,11 +23,11 @@ def sendCommand(socket, command):
     socket.sendall(dataOut)
 
 
-
+#THIS METHOD NEEDS TO BE FIXED, RECV() NEEDS TO BE PUT IN A LOOP SO THAT IT CAN RECEIVE THE WHOLE MESSAGE
 def receiveData(clientSocket):
-    dataIn = clientSocket.recv(1024)
-    data = dataIn.decode("utf-8")
-    return data
+        dataIn = clientSocket.recv(1024)
+        data = dataIn.decode("utf-8")
+        return data
 
 # If you use passive mode you may want to use this method but you have to complete it
 # You will not be penalized if you don't
@@ -130,7 +130,18 @@ def main():
         # COMPLETE
         pasvStatus, dataSocket = modePASV(clientSocket)
         if pasvStatus == 227:
-            print("temp")
+            print("List of available commands: ls, cd, get , put, delete, quit")
+            while True:
+                user_input = input("myftp>")
+
+                clientSocket.sendall((user_input + "\r\n").encode("utf-8"))
+
+                reply = receiveData(clientSocket)
+                print(reply)
+
+                if user_input.lower() == "quit": #quit command
+                    quitFTP(clientSocket) #need to implement this
+                    break
         elif pasvStatus == -1: #-1 means connection could not be initiated
             dataSocket.close()
             clientSocket.close()
