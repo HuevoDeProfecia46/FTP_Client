@@ -4,7 +4,7 @@
 # Help: PASV mode may be easier in the long run. Active mode works 
 # Reading: https://unix.stackexchange.com/questions/93566/ls-command-in-ftp-not-working
 # Reading: https://stackoverflow.com/questions/14498331/what-should-be-the-ftp-response-to-pasv-command
-
+from shlex import split
 #import socket module
 from socket import *
 import sys # In order to terminate the program
@@ -33,17 +33,32 @@ def receiveData(clientSocket):
 # You will not be penalized if you don't
 def modePASV(clientSocket):
     command = "PASV" + "\r\n"
-    # Complete
+    clientSocket.sendall(command.encode("utf-8")) #sends PASV command to server to attempt to initiate passive mode
+    data = receiveData(clientSocket)
+    print(data)
     status = 0
-    if data.startswith(""):
-        status = 227
-        # Complete
-        dataSocket.connect((ip, port))
-        
-    return status, dataSocket
+    if data.startswith("227"):
 
-    
-    
+        status = 227
+        dataSocket = socket(AF_INET, SOCK_STREAM)
+
+        #This creates a list of the numbers sent by the server to find out IP address and Port number
+        #Expected response is: 227 Entering passive mode (h1 , h2 , h3, h4 , p1 , p2)
+        data = data.split('(' , maxsplit=1)
+        data[1] = data[1].split(')' , maxsplit=1)
+        nums = data[1][0].split(',') # nums = [h1 , h2 , h3 , h4 , p1 , p2]
+
+        port = (int(nums[-2]) * 256) + int(nums[-1])  #Last two numbers sent by server are used to calculate port number
+        ip = nums[0] + "." + nums[1] + "." + nums[2] + "." + nums[3] #First four numbers signifying an IP address
+
+        dataSocket.connect((ip, port))
+
+        return status, dataSocket
+    else:
+        return -1 , None #could not enter passive mode
+        
+
+
 def main():
     # COMPLETE
 
@@ -65,14 +80,13 @@ def main():
     # COMPLETE
 
     dataIn = receiveData(clientSocket)
-    print("DATA IN = " +dataIn)
+    print("DATA IN = " + dataIn)
 
     status = 0
 
     #220 = successful connection
     if dataIn.startswith("220"):
         status = 220
-
 
         while status != 230:
             username = input("Enter the username: ")
@@ -109,7 +123,6 @@ def main():
         print("Failed to connect to " + HOST)
         sys.exit(1)
 
-
        
     if status == 230:
         # It is your choice whether to use ACTIVE or PASV mode. In any event:
@@ -118,15 +131,17 @@ def main():
         pasvStatus, dataSocket = modePASV(clientSocket)
         if pasvStatus == 227:
             print("temp")
-            # COMPLETE
+        elif pasvStatus == -1: #-1 means connection could not be initiated
+            dataSocket.close()
+            clientSocket.close()
+            print("Could not initiate passive mode")
+            sys.exit(1)
+
     
     print("Disconnecting...")
-    
 
     clientSocket.close()
-    dataSocket.close()
-    
-    sys.exit()#Terminate the program after sending the corresponding data
+    sys.exit() #Terminate the program after sending the corresponding data
 
 main()
 
