@@ -18,9 +18,9 @@ def quitFTP(clientSocket):
     print(data)
 
 def sendCommand(socket, command):
-    dataOut = command.encode("utf-8")
-    # Complete
-    return data
+    dataOut = command + "\r\n" #\r\n is the carriage return and line feed and is required to end each command
+    dataOut = dataOut.encode("utf-8")  #Have to send a buffer so it's encoded in utf 8
+    socket.sendall(dataOut)
 
 
 
@@ -76,9 +76,10 @@ def main():
 
         while status != 230:
             username = input("Enter the username: ")
-            formattedUser = "USER " + username + "\r\n" #\r\n is the carriage return and line feed and is required to end each command
+            formattedUser = "USER " + username
             print("Sending username")
-            clientSocket.sendall(formattedUser.encode("utf-8")) #Have to send a buffer so it's encoded in utf 8
+
+            sendCommand(clientSocket, formattedUser)
 
             dataIn = receiveData(clientSocket)
             if not dataIn.startswith("331"):
@@ -88,10 +89,12 @@ def main():
                 status = 331
 
             password = input("Enter the password: ")
-            formattedPassword = "PASS " + password + "\r\n"
+            formattedPassword = "PASS " + password
             print("Sending password")
-            clientSocket.sendall(formattedPassword.encode("utf-8"))
+
+            sendCommand(clientSocket, formattedPassword)
             dataIn = receiveData(clientSocket)
+
             print("DATA IN = " +dataIn)
             if not dataIn.startswith("230"):
                 print("Invalid password")
