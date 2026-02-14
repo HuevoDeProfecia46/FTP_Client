@@ -40,7 +40,6 @@ def modePASV(clientSocket):
     data = receiveData(clientSocket)
     status = 0
     if data.startswith("227"):
-
         status = 227
         dataSocket = socket(AF_INET, SOCK_STREAM)
 
@@ -60,7 +59,6 @@ def modePASV(clientSocket):
         return -1 , None #could not enter passive mode
         
 def commandLS(clientSocket):
-    #COMPLETE
     pasvStatus, dataSocket = modePASV(clientSocket)
     if pasvStatus != 227:
         print("Unable to enter passive mode.")
@@ -186,27 +184,19 @@ def commandGET(clientSocket , filename):
 
 
 def main():
-    # COMPLETE
+    if len(sys.argv) != 2:
+        print("Launch program with 'python myftp.py <ip or server url>'")
+        sys.exit(1)
 
-    #Server name is given when launching the program, but it's disabled for now just to make developing easier
-
-    #if len(sys.argv) != 2:
-    #   print("Launch program with 'python myftp.py <ip or server url>'")
-    #    sys.exit(1)
-
-    #temp
-    HOST =  "inet.cs.fiu.edu" #sys.argv[1]
+    HOST =  sys.argv[1]
 
     #Initial control TCP connection port
     port = 21
 
     clientSocket = socket(AF_INET, SOCK_STREAM) # TCP socket
-    # COMPLETE
     clientSocket.connect((HOST, port))
-    # COMPLETE
 
     dataIn = receiveData(clientSocket)
-    print("DATA IN = " + dataIn)
 
     status = 0
 
@@ -225,7 +215,7 @@ def main():
             if not dataIn.startswith("331"):
                 print("Invalid username")
             else:
-                print("Username valid reply")
+                print("Username accepted\n")
                 status = 331
 
             password = input("Enter the password: ")
@@ -235,14 +225,13 @@ def main():
             sendCommand(clientSocket, formattedPassword)
             dataIn = receiveData(clientSocket)
 
-            print("DATA IN = " +dataIn)
             if not dataIn.startswith("230"):
                 print("Invalid password")
             else:
-                print("Password valid reply")
+                print("Password accepted\n")
                 status = 230
 
-        print("SUCCESS")
+        print("Successfully logged into " + HOST)
 
     else:
         clientSocket.close()
@@ -253,15 +242,13 @@ def main():
     if status == 230:
         pasvStatus, dataSocket = modePASV(clientSocket)
         if pasvStatus == 227:
-            print("List of available commands: ls, cd, get , put, delete, quit")
+            print("List of available commands: ls, cd, get, put, delete, quit")
             while True:
                 user_input = input("myftp>")
 
                 if user_input.lower() == "quit":
                     quitFTP(clientSocket)
                     break
-               #reply = receiveData(clientSocket)
-                #print(reply)
 
                 if user_input.lower() == "ls": #ls command
                     commandLS(clientSocket)
