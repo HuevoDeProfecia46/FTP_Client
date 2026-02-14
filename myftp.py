@@ -10,12 +10,12 @@ from socket import *
 import sys # In order to terminate the program
 
 def quitFTP(clientSocket):
-    # COMPLETE
-    dataOut = command.encode("utf-8")
-    clientSocket.sendall(dataOut)
+ #COMPLETE
+    sendCommand(clientSocket, "QUIT")
     dataIn = clientSocket.recv(1024)
     data = dataIn.decode("utf-8")
     print(data)
+    clientSocket.close()
 
 def sendCommand(socket, command):
     dataOut = command + "\r\n" #\r\n is the carriage return and line feed and is required to end each command
@@ -25,9 +25,13 @@ def sendCommand(socket, command):
 
 #THIS METHOD NEEDS TO BE FIXED, RECV() NEEDS TO BE PUT IN A LOOP SO THAT IT CAN RECEIVE THE WHOLE MESSAGE
 def receiveData(clientSocket):
-        dataIn = clientSocket.recv(1024)
-        data = dataIn.decode("utf-8")
-        return data
+        data = b"" 
+        while True:
+            dataIn = clientSocket.recv(1024)
+            data += dataIn
+            if b'\r\n' in dataIn:
+                break
+        return data.decode("utf-8")
 
 # If you use passive mode you may want to use this method but you have to complete it
 # You will not be penalized if you don't
@@ -57,6 +61,56 @@ def modePASV(clientSocket):
     else:
         return -1 , None #could not enter passive mode
         
+def commandLS(clientSocket):
+    #COMPLETE
+    pasvStatus, dataSocket = modePASV(clientSocket)
+    if pasvStatus != 227:
+        print("Unable to enter passive mode.")
+        return False
+    sendCommand(clientSocket, "LIST")
+
+    reply = receiveData(clientSocket)
+    print(reply)
+
+    status_code = reply.split()[0]
+    if status_code != "150":
+        print("Failed to retrieve directory listing.")
+    else:
+        file_list = b""
+        while True:
+            chunk = dataSocket.recv(1024)
+            if not chunk:
+                break
+            file_list += chunk
+        print(file_list.decode("utf-8"))
+        dataSocket.close()
+    final_reply = receiveData(clientSocket)
+    print(final_reply)
+    return final_reply.startswith("226")
+
+def commandDELETE(clientSocket, filename):
+    #COMPLETE
+    sendCommand(clientSocket, "DELE " + filename)
+    reply = receiveData(clientSocket)
+    print(reply)
+    return reply.startswith("250")
+
+def commandPUT(clientSocket, filename):
+    #NEEDS ERROR HANDLING
+    pasvStatus, dataSocket = modePASV(clientSocket)
+    if pasvStatus != 227:
+        print ("Unable to enter passive mode.")
+        return False
+    sendCommand(clientSocket, "STOR " + filename)
+    reply = receiveData(clientSocket)
+    print(reply)
+
+    with open(filename, "rb") as f:
+        dataSocket.sendall(f.read())
+
+    dataSocket.close()
+    final_reply = receiveData(clientSocket)
+    print(final_reply)
 
 
 def main():
@@ -134,14 +188,24 @@ def main():
             while True:
                 user_input = input("myftp>")
 
-                clientSocket.sendall((user_input + "\r\n").encode("utf-8"))
-
-                reply = receiveData(clientSocket)
-                print(reply)
+                #clientSocket.sendall((user_input + "\r\n").encode("utf-8")) #COMMENTED this and reply and print(reply) out because they were causing issues. Each command handles it on their own.
 
                 if user_input.lower() == "quit": #quit command
                     quitFTP(clientSocket) #need to implement this
                     break
+               # reply = receiveData(clientSocket)
+                #print(reply)
+
+                if user_input.lower() == "ls": #ls command
+                    commandLS(clientSocket)
+                elif user_input.split()[0].lower() == "delete": #delete command
+                  filename = user_input.split()[1]
+                  commandDELETE(clientSocket, filename) 
+                elif user_input.split()[0].lower() == "put": #put command
+                    filename = user_input.split()[1]
+                    commandPUT(clientSocket, filename) 
+
+                
         elif pasvStatus == -1: #-1 means connection could not be initiated
             dataSocket.close()
             clientSocket.close()
@@ -154,5 +218,4 @@ def main():
     clientSocket.close()
     sys.exit() #Terminate the program after sending the corresponding data
 
-main()
-
+main() 
