@@ -21,13 +21,15 @@ def sendCommand(socket, command):
     socket.sendall(dataOut)
 
 
-#THIS METHOD NEEDS TO BE FIXED, RECV() NEEDS TO BE PUT IN A LOOP SO THAT IT CAN RECEIVE THE WHOLE MESSAGE
+
 def receiveData(clientSocket):
         data = b"" 
         while True:
             dataIn = clientSocket.recv(1024)
             data += dataIn
-            if b'\r\n' in dataIn:
+            if not dataIn:
+                break
+            if b'\r\n' in data:
                 break
         return data.decode("utf-8")
 
@@ -99,7 +101,6 @@ def commandDELETE(clientSocket, filename):
 
 
 def commandPUT(clientSocket, filename):
-    #NEEDS ERROR HANDLING
     pasvStatus, dataSocket = modePASV(clientSocket)
     if pasvStatus != 227:
         print ("Unable to enter passive mode.")
@@ -126,7 +127,61 @@ def commandPUT(clientSocket, filename):
     return True
 
 def commandCD(clientSocket , remote_dir):
-    print()
+    pasvStatus, dataSocket = modePASV(clientSocket)
+    if pasvStatus != 227:
+        print("Unable to enter passive mode.")
+        return False
+    sendCommand(clientSocket, "CWD " + remote_dir)
+    reply = receiveData(clientSocket)
+    print(reply)
+
+    code = 0
+    if reply.startswith("250"):
+        code = 250
+        return code
+    elif reply.startswith("550"):
+        code = 550
+        return  code
+    else:
+        return 550
+
+def commandGET(clientSocket , filename):
+    pasvStatus, dataSocket = modePASV(clientSocket)
+    if pasvStatus != 227:
+        print("Unable to enter passive mode.")
+        return False
+    sendCommand(clientSocket , "RETR " + filename)
+    reply = receiveData(clientSocket)
+    print(reply)
+
+    status_code = 0
+    if reply.startswith("125") or reply.startswith("150"):
+        try:
+            with open(filename, "wb") as f:
+                while True:
+                    file = dataSocket.recv(1024)
+                    if not file:
+                        break
+                    f.write(file)
+                dataSocket.close()
+        except PermissionError:
+            print("Permission denied")
+            return False
+        except IOError as ioerror:
+            print(f"An unexpected IO error occurred: {ioerror}")
+    else:
+        dataSocket.close()
+        return False
+
+
+    second_reply = receiveData(clientSocket)
+    print(second_reply)
+    if second_reply.startswith("226"):
+        status_code = 226
+        return status_code
+    else:
+        return False
+
 
 
 
@@ -202,12 +257,10 @@ def main():
             while True:
                 user_input = input("myftp>")
 
-                #clientSocket.sendall((user_input + "\r\n").encode("utf-8")) #COMMENTED this and reply and print(reply) out because they were causing issues. Each command handles it on their own.
-
-                if user_input.lower() == "quit": #quit command
-                    quitFTP(clientSocket) #need to implement this
+                if user_input.lower() == "quit":
+                    quitFTP(clientSocket)
                     break
-               # reply = receiveData(clientSocket)
+               #reply = receiveData(clientSocket)
                 #print(reply)
 
                 if user_input.lower() == "ls": #ls command
@@ -222,6 +275,20 @@ def main():
                   filename = user_input.split()[1]
                   if commandPUT(clientSocket, filename):
                       print("Successfully added file")
+                elif user_input.split()[0].lower() == "cd":
+                    directory = user_input.split()[1]
+                    if commandCD(clientSocket, directory) == 250:
+                        print("250: Requested file action okay, completed.")
+                    elif commandCD(clientSocket, directory) == 550:
+                        print("550: Requested action not taken. File unavailable.")
+                elif user_input.split()[0].lower() == "get":
+                    filename = user_input.split()[1]
+                    if commandGET(clientSocket, filename) == 226:
+                        print("226 Closing data connection. Successful file transfer.")
+                    else:
+                        print("Failure, could not retrieve the file.")
+
+
 
                 
         elif pasvStatus == -1: #-1 means connection could not be initiated
