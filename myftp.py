@@ -252,6 +252,7 @@ def main():
 
                 if user_input.lower() == "ls": #ls command
                     commandLS(clientSocket)
+                    print("Successfully showed list of files and directories in path.")
                 elif user_input.split()[0].lower() == "delete": #delete command
                   filename = user_input.split()[1]
                   if commandDELETE(clientSocket, filename) == 250:
@@ -275,8 +276,7 @@ def main():
                     else:
                         print("Failure, could not retrieve the file.")
 
-
-
+            print("Successfully quit")
                 
         elif pasvStatus == -1: #-1 means connection could not be initiated
             dataSocket.close()
