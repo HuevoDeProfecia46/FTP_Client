@@ -5,6 +5,15 @@
 # Reading: https://unix.stackexchange.com/questions/93566/ls-command-in-ftp-not-working
 # Reading: https://stackoverflow.com/questions/14498331/what-should-be-the-ftp-response-to-pasv-command
 #import socket module
+
+#CNT4713 RVD Group 32
+#Group Members:
+#Luis Abbud
+#Angel Santana
+#Enrique Rodriguez
+#Joseph Rodriguez-Gamez
+
+
 from socket import *
 import sys # In order to terminate the program
 
