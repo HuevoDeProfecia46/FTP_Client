@@ -23,7 +23,7 @@ def sendCommand(socket, command):
 
 
 def receiveData(clientSocket):
-        data = b"" 
+        data = b""
         while True:
             dataIn = clientSocket.recv(1024)
             data += dataIn
@@ -57,7 +57,7 @@ def modePASV(clientSocket):
         return status, dataSocket
     else:
         return -1 , None #could not enter passive mode
-        
+
 def commandLS(clientSocket):
     pasvStatus, dataSocket = modePASV(clientSocket)
     if pasvStatus != 227:
@@ -81,7 +81,6 @@ def commandLS(clientSocket):
         print(file_list.decode("utf-8"))
         dataSocket.close()
     final_reply = receiveData(clientSocket)
-    print(final_reply)
     return final_reply.startswith("226")
 
 def commandDELETE(clientSocket, filename):
@@ -156,11 +155,14 @@ def commandGET(clientSocket , filename):
     if reply.startswith("125") or reply.startswith("150"):
         try:
             with open(filename, "wb") as f:
+                totalBytes = 0
                 while True:
                     file = dataSocket.recv(1024)
                     if not file:
                         break
                     f.write(file)
+                    totalBytes += len(file)
+                print(f"Received {totalBytes} bytes.\n")
                 dataSocket.close()
         except PermissionError:
             print("Permission denied")
@@ -238,13 +240,13 @@ def main():
         print("Failed to connect to " + HOST)
         sys.exit(1)
 
-       
+
     if status == 230:
         pasvStatus, dataSocket = modePASV(clientSocket)
         if pasvStatus == 227:
             print("List of available commands: ls, cd, get, put, delete, quit")
             while True:
-                user_input = input("myftp>")
+                user_input = input("\nmyftp>")
 
                 if user_input.lower() == "quit":
                     quitFTP(clientSocket)
@@ -254,40 +256,51 @@ def main():
                     commandLS(clientSocket)
                     print("Successfully showed list of files and directories in path.")
                 elif user_input.split()[0].lower() == "delete": #delete command
-                  filename = user_input.split()[1]
-                  if commandDELETE(clientSocket, filename) == 250:
-                      print("Successfully deleted file")
-                  else:
-                      print("Failed to delete file")
-                elif user_input.split()[0].lower() == "put": #put command
-                  filename = user_input.split()[1]
-                  if commandPUT(clientSocket, filename):
-                      print("Successfully added file")
-                elif user_input.split()[0].lower() == "cd":
-                    directory = user_input.split()[1]
-                    if commandCD(clientSocket, directory) == 250:
-                        print("250: Requested file action okay, completed.")
-                    elif commandCD(clientSocket, directory) == 550:
-                        print("550: Requested action not taken. File unavailable.")
-                elif user_input.split()[0].lower() == "get":
-                    filename = user_input.split()[1]
-                    if commandGET(clientSocket, filename) == 226:
-                        print("226 Closing data connection. Successful file transfer.")
+                    if(len(user_input.split())) > 1:
+                        filename = user_input.split()[1]
+                        if commandDELETE(clientSocket, filename) == 250:
+                            print("Successfully deleted file")
+                        else:
+                            print("Failed to delete file")
                     else:
-                        print("Failure, could not retrieve the file.")
-
+                        print("No file was specified")
+                elif user_input.split()[0].lower() == "put": #put command
+                    if (len(user_input.split())) > 1:
+                        filename = user_input.split()[1]
+                        if commandPUT(clientSocket, filename):
+                            print("Successfully added file")
+                    else:
+                        print("No file was specified.")
+                elif user_input.split()[0].lower() == "cd":
+                    if (len(user_input.split())) > 1:
+                        directory = user_input.split()[1]
+                        if commandCD(clientSocket, directory) == 250:
+                            print("250: Requested file action okay, completed.")
+                        elif commandCD(clientSocket, directory) == 550:
+                            print("550: Requested action not taken. File unavailable.")
+                    else:
+                        print("No directory was specified")
+                elif user_input.split()[0].lower() == "get":
+                    if(len(user_input.split())) > 1:
+                        filename = user_input.split()[1]
+                        if commandGET(clientSocket, filename) == 226:
+                            print("226 Closing data connection. Successful file transfer.")
+                        else:
+                            print("Failure, could not retrieve the file.")
+                    else:
+                        print("No file was specified.")
             print("Successfully quit")
-                
+
         elif pasvStatus == -1: #-1 means connection could not be initiated
             dataSocket.close()
             clientSocket.close()
             print("Could not initiate passive mode")
             sys.exit(1)
 
-    
+
     print("Disconnecting...")
 
     clientSocket.close()
     sys.exit() #Terminate the program after sending the corresponding data
 
-main() 
+main()
